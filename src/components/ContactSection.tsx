@@ -20,9 +20,7 @@ import { MagneticButton } from "./MagneticButton";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const WEB3FORMS_ACCESS_KEY =
-  process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY ||
-  "167d9351-ee23-4ef1-a78f-f5aee91d8d93";
+const CONTACT_API_ENDPOINT = "/api/contact";
 
 export function ContactSection() {
   const [formData, setFormData] = useState({
@@ -160,21 +158,18 @@ export function ContactSection() {
     setError(null);
 
     try {
-      const response = await fetch("https://api.web3forms.com/submit", {
+      const response = await fetch(CONTACT_API_ENDPOINT, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
         },
         body: JSON.stringify({
-          access_key: WEB3FORMS_ACCESS_KEY,
           name: formData.name,
           email: formData.email,
-          replyto: formData.email,
           subject: formData.subject,
           message: formData.message,
-          from_name: `${formData.name} (Portfolio Contact)`,
-          botcheck: "",
+          botcheck: formData.botcheck,
         }),
       });
 

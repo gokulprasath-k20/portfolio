@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Image from "next/image";
@@ -14,7 +14,6 @@ gsap.registerPlugin(ScrollTrigger);
 export function HeroSection() {
   const { personal, contact, experience, projects } = portfolioData;
   const { scrollTo } = useSmoothScroll();
-  const [resumeNote, setResumeNote] = useState(false);
 
   const heroRef = useRef<HTMLElement>(null);
   const leftColRef = useRef<HTMLDivElement>(null);
@@ -148,15 +147,6 @@ export function HeroSection() {
     return () => mm.revert();
   }, [experience.length, projects.length]);
 
-  const handleResumeClick = () => {
-    if (personal.hasResume) {
-      window.open(personal.resumeUrl, "_blank", "noopener,noreferrer");
-      return;
-    }
-    setResumeNote(true);
-    window.setTimeout(() => setResumeNote(false), 5000);
-  };
-
   const socialLinks = [
     { icon: Github, href: contact.github, label: "GitHub profile" },
     { icon: Linkedin, href: contact.linkedin, label: "LinkedIn profile" },
@@ -245,30 +235,14 @@ export function HeroSection() {
                 </a>
               </MagneticButton>
 
-              <button
-                type="button"
-                onClick={handleResumeClick}
+              <a
+                href={personal.resumeUrl}
+                download="Gokulprasath_K_Resume.pdf"
                 className="inline-flex items-center justify-center rounded-lg border border-fg-secondary/60 bg-transparent px-7 py-3 text-sm font-medium text-fg-secondary transition-all hover:border-accent hover:text-accent active:scale-[0.98] sm:text-base"
               >
                 Download CV
-              </button>
+              </a>
             </div>
-
-            {resumeNote && (
-              <p
-                role="status"
-                className="mt-3 max-w-md rounded-lg border border-accent/30 bg-accent/[0.08] px-3.5 py-2 text-xs text-fg-secondary"
-              >
-                CV PDF isn&apos;t uploaded yet.{" "}
-                <a
-                  href={`mailto:${contact.email}?subject=CV%20Request%20-%20Gokulprasath`}
-                  className="font-medium text-accent underline underline-offset-4 hover:text-accent-hover"
-                >
-                  Request a copy via email
-                </a>
-                .
-              </p>
-            )}
 
             {/* Inline 3-Column Dark Stats Box */}
             <div

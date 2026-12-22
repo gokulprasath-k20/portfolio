@@ -18,7 +18,7 @@ export const portfolioData = {
     bio: "I build modern, responsive web applications with Next.js, React, and AI—combining engineering precision with a video editor's eye for visual storytelling.",
     avatar: "/620123205015.jpeg",
     resumeUrl: "/resume.pdf",
-    hasResume: false, // Set to true once public/resume.pdf is added
+    hasResume: true,
     siteUrl: "https://gokulprasath-portfolio.com",
   },
 
