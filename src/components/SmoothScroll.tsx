@@ -11,6 +11,7 @@ import {
 import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { PageTransition, PageTransitionHandle } from "./PageTransition";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
@@ -55,6 +56,7 @@ function getHeaderHeight(): number {
 
 export function SmoothScroll({ children }: { children: React.ReactNode }) {
   const lenisRef = useRef<Lenis | null>(null);
+  const transitionRef = useRef<PageTransitionHandle>(null);
   const lockingRef = useRef<boolean>(false);
   const unlockTimerRef = useRef<number | null>(null);
   const [activeSection, setActiveSection] = useState<SectionId>("home");
@@ -254,6 +256,12 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
         }
       }
 
+      // Skip transition if already aligned at target section
+      if (Math.abs(window.scrollY - targetTop) < 12) {
+        if (nextSection) setActiveSection(nextSection);
+        return;
+      }
+
       if (nextSection) {
         lockingRef.current = true;
         setIsNavigating(true);
@@ -261,25 +269,31 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
         if (unlockTimerRef.current) window.clearTimeout(unlockTimerRef.current);
       }
 
-      const unlock = () => {
+      const jumpNow = () => {
+        if (lenis) {
+          lenis.scrollTo(targetTop, { immediate: true, force: true });
+        } else {
+          window.scrollTo({ top: targetTop, behavior: "auto" });
+        }
+        ScrollTrigger.refresh();
+        ScrollTrigger.update();
+        computeActiveSection();
+      };
+
+      const finish = () => {
         lockingRef.current = false;
         setIsNavigating(false);
         ScrollTrigger.update();
         computeActiveSection();
       };
 
-      if (lenis) {
-        lenis.scrollTo(targetTop, {
-          duration: 0.85,
-          force: true,
-          easing: (t) => 1 - Math.pow(1 - t, 3),
-          onComplete: unlock,
-        });
-        // Safety fallback unlock in case scroll is interrupted
-        unlockTimerRef.current = window.setTimeout(unlock, 1050);
+      if (transitionRef.current) {
+        transitionRef.current.play(jumpNow, finish);
+        // Safety fallback unlock
+        unlockTimerRef.current = window.setTimeout(finish, 1400);
       } else {
-        window.scrollTo({ top: targetTop, behavior: "smooth" });
-        unlockTimerRef.current = window.setTimeout(unlock, 650);
+        jumpNow();
+        finish();
       }
     },
     [computeActiveSection]
@@ -290,6 +304,7 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
       value={{ scrollTo, refreshScroll, activeSection, scrollProgress, isNavigating }}
     >
       {children}
+      <PageTransition ref={transitionRef} />
     </SmoothScrollContext.Provider>
   );
 }
