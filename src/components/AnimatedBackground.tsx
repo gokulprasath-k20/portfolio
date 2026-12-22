@@ -1,133 +1,108 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
-import { motion, useScroll, useTransform, useMotionValue, useSpring } from "framer-motion";
+import { useEffect, useRef } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-export const AnimatedBackground = () => {
+gsap.registerPlugin(ScrollTrigger);
+
+/**
+ * Matte charcoal (#121212) backdrop with GSAP ScrollTrigger scrub parallax
+ * driven by the unified Lenis ticker + subtle mouse-responsive warm light.
+ */
+export function AnimatedBackground() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll();
-  
-  // Mouse position tracking
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-
-  // Smooth mouse movement
-  const springX = useSpring(mouseX, { stiffness: 50, damping: 20 });
-  const springY = useSpring(mouseY, { stiffness: 50, damping: 20 });
+  const warmGlowRef = useRef<HTMLDivElement>(null);
+  const depthGlowRef = useRef<HTMLDivElement>(null);
+  const mouseGlowRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      const { clientX, clientY } = e;
-      const { innerWidth, innerHeight } = window;
-      // Normalize mouse position to range [-0.5, 0.5]
-      mouseX.set((clientX / innerWidth) - 0.5);
-      mouseY.set((clientY / innerHeight) - 0.5);
-    };
+    const container = containerRef.current;
+    const warm = warmGlowRef.current;
+    const depth = depthGlowRef.current;
+    const pointer = mouseGlowRef.current;
+    if (!container || !warm || !depth) return;
 
-    window.addEventListener("mousemove", handleMouseMove);
-    return () => window.removeEventListener("mousemove", handleMouseMove);
-  }, [mouseX, mouseY]);
+    const mm = gsap.matchMedia();
 
-  // Parallax effect for blobs based on scroll
-  const blob1Y = useTransform(scrollYProgress, [0, 1], ["0%", "20%"]);
-  const blob2Y = useTransform(scrollYProgress, [0, 1], ["0%", "-20%"]);
-  const blob3Y = useTransform(scrollYProgress, [0, 1], ["0%", "15%"]);
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      gsap.to(warm, {
+        yPercent: 34,
+        xPercent: 14,
+        ease: "none",
+        scrollTrigger: {
+          trigger: document.body,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 0.8,
+        },
+      });
 
-  // Mouse influence transforms
-  const moveX1 = useTransform(springX, [-0.5, 0.5], ["-5%", "5%"]);
-  const moveY1 = useTransform(springY, [-0.5, 0.5], ["-5%", "5%"]);
-  
-  const moveX2 = useTransform(springX, [-0.5, 0.5], ["5%", "-5%"]);
-  const moveY2 = useTransform(springY, [-0.5, 0.5], ["5%", "-5%"]);
+      gsap.to(depth, {
+        yPercent: -28,
+        xPercent: -14,
+        ease: "none",
+        scrollTrigger: {
+          trigger: document.body,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 0.8,
+        },
+      });
+
+      if (pointer && window.matchMedia("(pointer: fine) and (hover: hover)").matches) {
+        const xTo = gsap.quickTo(pointer, "x", { duration: 0.9, ease: "power3.out" });
+        const yTo = gsap.quickTo(pointer, "y", { duration: 0.9, ease: "power3.out" });
+        const onMove = (e: PointerEvent) => {
+          xTo(e.clientX - window.innerWidth * 0.5);
+          yTo(e.clientY - window.innerHeight * 0.5);
+        };
+        window.addEventListener("pointermove", onMove, { passive: true });
+        return () => window.removeEventListener("pointermove", onMove);
+      }
+    });
+
+    return () => mm.revert();
+  }, []);
 
   return (
-    <div 
+    <div
       ref={containerRef}
-      className="fixed inset-0 -z-20 overflow-hidden bg-white"
+      className="fixed inset-0 -z-10 overflow-hidden bg-canvas pointer-events-none"
       aria-hidden="true"
     >
-      {/* Noise Texture Overlay */}
-      <div className="absolute inset-0 opacity-[0.03] mix-blend-overlay pointer-events-none z-50 bg-[url('https://grainy-gradients.vercel.app/noise.svg')]" />
-      
-      {/* Animated Blobs */}
-      <motion.div
-        style={{ 
-          y: blob1Y,
-          x: moveX1,
-          translateY: moveY1
+      {/* Signature warm orange glow */}
+      <div
+        ref={warmGlowRef}
+        className="absolute top-[6%] left-[2%] h-[62vh] w-[58vw] will-change-transform"
+        style={{
+          background:
+            "radial-gradient(ellipse 65% 58% at 45% 45%, rgba(253, 111, 0, 0.14), rgba(152, 67, 8, 0.05) 48%, transparent 74%)",
         }}
-        animate={{
-          scale: [1, 1.1, 1],
-        }}
-        transition={{
-          duration: 20,
-          repeat: Infinity,
-          ease: "linear",
-        }}
-        className="absolute top-[-10%] left-[-10%] w-[60%] h-[60%] rounded-full bg-blue-50/50 blur-[120px]"
-      />
-      
-      <motion.div
-        style={{ 
-          y: blob2Y,
-          x: moveX2,
-          translateY: moveY2
-        }}
-        animate={{
-          scale: [1, 1.2, 1],
-        }}
-        transition={{
-          duration: 25,
-          repeat: Infinity,
-          ease: "linear",
-        }}
-        className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-purple-50/40 blur-[100px]"
-      />
-      
-      <motion.div
-        style={{ 
-          y: blob3Y,
-          x: moveX1,
-          translateY: moveY2
-        }}
-        animate={{
-          scale: [1, 1.15, 1],
-        }}
-        transition={{
-          duration: 30,
-          repeat: Infinity,
-          ease: "linear",
-        }}
-        className="absolute top-[20%] right-[10%] w-[40%] h-[40%] rounded-full bg-pink-50/30 blur-[130px]"
       />
 
-      <motion.div
-        style={{ 
-          x: moveX2,
-          translateY: moveY1
+      {/* Subtle warm ember depth on lower right */}
+      <div
+        ref={depthGlowRef}
+        className="absolute -bottom-[16%] -right-[6%] h-[60vh] w-[56vw] will-change-transform"
+        style={{
+          background:
+            "radial-gradient(ellipse 62% 58% at 55% 55%, rgba(202, 89, 0, 0.12), rgba(230, 0, 38, 0.045) 50%, transparent 75%)",
         }}
-        animate={{
-          scale: [1.1, 1, 1.1],
-        }}
-        transition={{
-          duration: 18,
-          repeat: Infinity,
-          ease: "linear",
-        }}
-        className="absolute bottom-[20%] left-[10%] w-[45%] h-[45%] rounded-full bg-emerald-50/30 blur-[110px]"
       />
 
-      {/* Subtle Grid Pattern overlay */}
-      <div 
-        className="absolute inset-0 opacity-[0.03]" 
-        style={{ 
-          backgroundImage: `linear-gradient(#000 1px, transparent 1px), linear-gradient(90deg, #000 1px, transparent 1px)`,
-          backgroundSize: '40px 40px'
+      {/* Subtle mouse-responsive warm haze (desktop only) */}
+      <div
+        ref={mouseGlowRef}
+        className="absolute top-1/2 left-1/2 hidden h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full md:block will-change-transform"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(253, 111, 0, 0.055), transparent 65%)",
         }}
       />
-      
-      {/* Light sweep animation */}
-      <div className="absolute inset-0 bg-gradient-to-tr from-white/0 via-white/40 to-white/0 pointer-events-none" />
+
+      {/* Subtle local film grain */}
+      <div className="absolute inset-0 film-grain opacity-[0.025] mix-blend-soft-light" />
     </div>
   );
-};
+}

@@ -1,128 +1,310 @@
 "use client";
 
-import { motion } from 'framer-motion';
-import { Briefcase } from 'lucide-react';
-import { portfolioData } from '@/data/portfolio';
-import { SectionWrapper } from './SectionWrapper';
+import { useEffect, useRef } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { Briefcase, GraduationCap } from "lucide-react";
+import { portfolioData } from "@/data/portfolio";
+import { SectionHeader, SectionWrapper } from "./SectionWrapper";
+
+gsap.registerPlugin(ScrollTrigger);
 
 export function ExperienceSection() {
   const { experience } = portfolioData;
+  const scopeRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const scope = scopeRef.current;
+    if (!scope) return;
+
+    const mm = gsap.matchMedia();
+
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const line = scope.querySelector("[data-scrub-line]");
+      if (line) {
+        gsap.fromTo(
+          line,
+          { scaleX: 0 },
+          {
+            scaleX: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: scope,
+              start: "top 88%",
+              end: "top 58%",
+              scrub: 0.6,
+            },
+          }
+        );
+      }
+
+      const heading = scope.querySelector("[data-scrub-heading]");
+      if (heading) {
+        gsap.fromTo(
+          heading,
+          { yPercent: 100, opacity: 0 },
+          {
+            yPercent: 0,
+            opacity: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: scope,
+              start: "top 92%",
+              end: "top 72%",
+              scrub: 0.35,
+            },
+          }
+        );
+      }
+
+      const desc = scope.querySelector("[data-scrub-fade]");
+      if (desc) {
+        gsap.fromTo(
+          desc,
+          { y: 18, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: scope,
+              start: "top 90%",
+              end: "top 68%",
+              scrub: 0.35,
+            },
+          }
+        );
+      }
+
+      // Scroll-controlled vertical timeline spine (progresses forward & reverses backward!)
+      const spine = scope.querySelector("[data-exp-spine]");
+      const timelineBox = scope.querySelector("[data-exp-timeline]");
+      if (spine && timelineBox) {
+        gsap.fromTo(
+          spine,
+          { scaleY: 0 },
+          {
+            scaleY: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: timelineBox,
+              start: "top 85%",
+              end: "bottom 58%",
+              scrub: 0.65,
+            },
+          }
+        );
+      }
+
+      // Experience cards: smooth scale 0.90 -> 1.00 + vertical glide + dot pop
+      const cards = scope.querySelectorAll("[data-exp-card]");
+      cards.forEach((card, idx) => {
+        const dot = card.querySelector("[data-exp-dot]");
+        const accentBar = card.querySelector("[data-exp-bar]");
+
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: card,
+            start: "top 95%",
+            end: "top 66%",
+            scrub: 0.35,
+          },
+        });
+
+        tl.fromTo(
+          card,
+          {
+            scale: 0.9,
+            rotateX: -10,
+            transformOrigin: "50% 0%",
+            y: 40,
+            x: idx % 2 === 0 ? -16 : 16,
+            opacity: 0.18,
+          },
+          { scale: 1, rotateX: 0, y: 0, x: 0, opacity: 1, ease: "none" },
+          0
+        );
+
+        if (accentBar) {
+          tl.fromTo(accentBar, { scaleX: 0 }, { scaleX: 1, ease: "none" }, 0.1);
+        }
+
+        if (dot) {
+          tl.fromTo(dot, { scale: 0 }, { scale: 1, ease: "none" }, 0.15);
+        }
+      });
+
+      // Education banner: smooth clip-path mask + scale reveal (reversible)
+      const edu = scope.querySelector("[data-exp-education]");
+      if (edu) {
+        gsap.fromTo(
+          edu,
+          {
+            scale: 0.92,
+            y: 36,
+            opacity: 0.2,
+            clipPath: "inset(0% 0% 18% 0% round 16px)",
+          },
+          {
+            scale: 1,
+            y: 0,
+            opacity: 1,
+            clipPath: "inset(0% 0% 0% 0% round 16px)",
+            ease: "none",
+            scrollTrigger: {
+              trigger: edu,
+              start: "top 92%",
+              end: "top 60%",
+              scrub: 0.65,
+            },
+          }
+        );
+      }
+    });
+
+    return () => mm.revert();
+  }, []);
 
   return (
-    <SectionWrapper id="experience">
-      <div className="container mx-auto px-6">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          viewport={{ once: true }}
-          className="text-center mb-16"
-        >
-          <h2 className="text-4xl md:text-5xl font-bold mb-6">
-            Work <span className="text-primary">Experience</span>
-          </h2>
-          <p className="text-xl text-foreground max-w-3xl mx-auto">
-            My professional journey and the experiences that have shaped my development career.
-          </p>
-        </motion.div>
+    <SectionWrapper id="experience" className="border-b border-line">
+      <div ref={scopeRef}>
+        <SectionHeader
+          index="04"
+          label="Experience"
+          title="Roles &"
+          accentWord="education."
+          description="Practical experience combining creative video editing with hospital application development."
+        />
 
-        <div className="max-w-4xl mx-auto">
-          <div className="relative">
-            {/* Timeline Line */}
-            <div className="absolute left-8 md:left-1/2 transform md:-translate-x-0.5 w-0.5 h-full bg-border"></div>
+        {/* Dual Architectural Split with Scroll-Controlled Center Timeline Spine */}
+        <div data-exp-timeline className="relative">
+          {/* Desktop center spine track + scroll-drawn progress line */}
+          <div
+            className="pointer-events-none absolute top-4 bottom-4 left-1/2 hidden w-px -translate-x-1/2 bg-line md:block"
+            aria-hidden="true"
+          />
+          <div
+            data-exp-spine
+            className="pointer-events-none absolute top-4 bottom-4 left-1/2 hidden w-[2px] -translate-x-1/2 origin-top bg-gradient-to-b from-[#984308] via-accent to-[#ff8524] md:block will-change-transform"
+            aria-hidden="true"
+          />
 
-            {experience.map((exp, index) => (
-              <motion.div
-                key={exp.company}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: index * 0.2 }}
-                viewport={{ once: true }}
-                className={`relative flex items-center mb-12 ${index % 2 === 0 ? 'md:flex-row' : 'md:flex-row-reverse'
-                  }`}
-              >
-                {/* Timeline Dot */}
-                <div className="absolute left-8 md:left-1/2 transform -translate-x-1/2 w-4 h-4 bg-primary rounded-full border-4 border-background z-10"></div>
+          <div className="grid gap-6 md:grid-cols-2 md:gap-12 [perspective:1000px]">
+            {experience.map((exp, index) => {
+              const isPrimary = index % 2 === 0;
+              return (
+                <article
+                  key={`${exp.company}-${exp.position}`}
+                  data-exp-card
+                  className="obsidian-card relative flex h-full flex-col justify-between overflow-hidden rounded-2xl p-6 sm:p-7 will-change-transform"
+                >
+                  {/* Animated top accent bar */}
+                  <div
+                    data-exp-bar
+                    className={
+                      isPrimary
+                        ? "absolute inset-x-0 top-0 h-[3px] origin-left bg-gradient-to-r from-accent via-accent/65 to-transparent will-change-transform"
+                        : "absolute inset-x-0 top-0 h-[3px] origin-left bg-gradient-to-r from-[#984308] via-accent/70 to-transparent will-change-transform"
+                    }
+                    aria-hidden="true"
+                  />
 
-                {/* Content Card */}
-                <div className={`w-full md:w-5/12 ml-16 md:ml-0 ${index % 2 === 0 ? 'md:mr-8' : 'md:ml-8'
-                  }`}>
-                  <motion.div
-                    className="bg-background/90 backdrop-blur-md border border-border/50 rounded-2xl p-6 shadow-lg"
-                    whileHover={{ scale: 1.02 }}
-                    transition={{ type: "spring", stiffness: 300 }}
-                  >
-                    <div className="flex items-start gap-4 mb-4">
-                      <div className="p-2 bg-primary/10 rounded-lg">
-                        <Briefcase size={24} className="text-primary" />
-                      </div>
-                      <div className="flex-1">
-                        <h3 className="text-xl font-bold text-primary">{exp.position}</h3>
-                        <h4 className="text-lg font-semibold text-foreground">{exp.company}</h4>
-                          <span className="text-sm">{exp.period}</span>
-                      </div>
-                    </div>
-
-                    <div className="mb-4">
-                      <ul className="space-y-2">
-                        {exp.description.map((desc, descIndex) => (
-                          <motion.li
-                            key={descIndex}
-                            initial={{ opacity: 0, x: -20 }}
-                            whileInView={{ opacity: 1, x: 0 }}
-                            transition={{
-                              duration: 0.6,
-                              delay: index * 0.2 + descIndex * 0.1
-                            }}
-                            viewport={{ once: true }}
-                            className="text-foreground text-sm leading-relaxed flex items-start gap-2"
-                          >
-                            <span className="w-1.5 h-1.5 bg-primary rounded-full mt-2 flex-shrink-0"></span>
-                            {desc}
-                          </motion.li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2">
-                      {exp.technologies.map((tech) => (
+                  <div>
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="inline-flex items-center gap-2 font-mono text-xs font-medium uppercase tracking-[0.14em] text-accent">
                         <span
-                          key={tech}
-                          className="px-3 py-1 text-xs font-medium bg-accent text-accent-foreground rounded-full"
-                        >
-                          {tech}
-                        </span>
-                      ))}
+                          data-exp-dot
+                          className="h-2 w-2 rounded-full bg-accent will-change-transform"
+                          aria-hidden="true"
+                        />
+                        {exp.period}
+                      </span>
+                      <span className="font-display text-4xl font-bold leading-none text-white/[0.06] select-none">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
                     </div>
-                  </motion.div>
-                </div>
 
-                {/* Empty space for the other side on larger screens */}
-                <div className="hidden md:block md:w-5/12"></div>
-              </motion.div>
-            ))}
+                    <div className="mt-4 flex items-start gap-3.5">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-accent/30 bg-accent/10 text-accent">
+                        <Briefcase className="h-5 w-5" aria-hidden="true" />
+                      </div>
+                      <div>
+                        <h3 className="font-display text-xl font-semibold text-fg sm:text-2xl">
+                          {exp.position}
+                        </h3>
+                        <p className="mt-0.5 text-sm font-medium text-fg-secondary">
+                          {exp.company}
+                        </p>
+                      </div>
+                    </div>
+
+                    <ul className="mt-5 space-y-2.5">
+                      {exp.description.map((desc, descIndex) => (
+                        <li
+                          key={descIndex}
+                          className="flex items-start gap-2.5 text-sm leading-relaxed text-fg-secondary"
+                        >
+                          <span
+                            className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
+                            aria-hidden="true"
+                          />
+                          <span>{desc}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="mt-7 flex flex-wrap gap-2 border-t border-line pt-4">
+                    {exp.technologies.map((tech) => (
+                      <span
+                        key={tech}
+                        className="rounded-md border border-line bg-canvas/80 px-2.5 py-1 font-mono text-[11px] text-fg-secondary"
+                      >
+                        {tech}
+                      </span>
+                    ))}
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </div>
 
-        {/* Education or Additional Info */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.4 }}
-          viewport={{ once: true }}
-          className="mt-16 max-w-4xl mx-auto"
+        {/* Full-Width Horizontal Education Banner */}
+        <div
+          data-exp-education
+          className="relative mt-8 overflow-hidden rounded-2xl border border-line-strong bg-surface/90 p-6 sm:p-8 will-change-transform"
         >
-          <div className="bg-slate-50 backdrop-blur-md rounded-2xl p-8 border border-slate-200">
-            <div className="text-center">
-              <h3 className="text-2xl font-bold mb-4">Education & Learning</h3>
-              <p className="text-foreground leading-relaxed">
-                I am currently pursuing a B.Tech in Information Technology and continuously
-                expanding my knowledge through online courses, workshops, and hands-on projects.
-                I believe that learning never stops, especially in the rapidly evolving world of technology.
-              </p>
+          <div
+            className="pointer-events-none absolute right-0 bottom-0 top-0 w-1/2 opacity-40"
+            style={{
+              background:
+                "radial-gradient(ellipse 80% 80% at 100% 50%, rgba(253, 111, 0, 0.14), transparent 72%)",
+            }}
+            aria-hidden="true"
+          />
+          <div className="relative grid gap-6 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:gap-12">
+            <div className="flex items-start gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-accent/30 bg-accent/10 text-accent">
+                <GraduationCap className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <div>
+                <p className="font-mono text-xs uppercase tracking-[0.14em] text-accent">
+                  Education &amp; Learning
+                </p>
+                <h3 className="mt-1 font-display text-2xl font-semibold text-fg">
+                  B.Tech in Information Technology
+                </h3>
+                <p className="mt-1 font-mono text-xs text-fg-muted">Currently pursuing</p>
+              </div>
             </div>
+            <p className="text-sm leading-relaxed text-fg-secondary sm:text-[0.98rem]">
+              Continuously expanding my knowledge through online courses, workshops, and
+              hands-on projects. I believe learning never stops—especially across modern
+              web development, AI tooling, and creative media production.
+            </p>
           </div>
-        </motion.div>
+        </div>
       </div>
     </SectionWrapper>
   );

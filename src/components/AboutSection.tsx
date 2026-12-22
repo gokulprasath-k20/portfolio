@@ -1,123 +1,265 @@
 "use client";
 
-import { motion } from 'framer-motion';
-import { Code, Palette, Rocket, Users } from 'lucide-react';
-import { SectionWrapper } from './SectionWrapper';
+import { useEffect, useRef } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { ArrowUpRight } from "lucide-react";
+import { portfolioData } from "@/data/portfolio";
+import { SectionWrapper } from "./SectionWrapper";
 
-const features = [
+gsap.registerPlugin(ScrollTrigger);
+
+const pillars = [
   {
-    icon: Code,
-    title: 'Clean Code',
-    description: 'I write maintainable, scalable code following best practices and industry standards.'
+    num: "01",
+    title: "Clean Code",
+    description:
+      "Maintainable, well-structured applications built with clear architecture and practical engineering standards.",
   },
   {
-    icon: Palette,
-    title: 'UI/UX Focus',
-    description: 'Creating intuitive and beautiful user interfaces that provide excellent user experience.'
+    num: "02",
+    title: "UI/UX Focus",
+    description:
+      "Intuitive interfaces shaped by strong visual hierarchy, thoughtful spacing, and an eye for craft.",
   },
   {
-    icon: Rocket,
-    title: 'Performance',
-    description: 'Building fast, optimized applications that deliver exceptional performance.'
+    num: "03",
+    title: "Performance",
+    description:
+      "Fast, responsive web experiences optimized for real-world devices and smooth interactions.",
   },
   {
-    icon: Users,
-    title: 'Collaboration',
-    description: 'Strong communication skills and experience working in cross-functional teams.'
-  }
+    num: "04",
+    title: "Collaboration",
+    description:
+      "Clear communication working across developers, healthcare staff, and creative teams.",
+  },
 ];
 
 export function AboutSection() {
-  return (
-    <SectionWrapper id="about">
-      <div className="container mx-auto px-6">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          viewport={{ once: true }}
-          className="text-center mb-16"
-        >
-          <h2 className="text-4xl md:text-5xl font-bold mb-6">
-            About <span className="text-primary">Me</span>
-          </h2>
-          <p className="text-xl text-foreground max-w-3xl mx-auto leading-relaxed">
-            I&apos;m a passionate Full Stack Developer and Creative Video Editor dedicated to
-            crafting impactful digital experiences. I blend technical expertise with
-            visual storytelling to transform ideas into reality.
-          </p>
-        </motion.div>
+  const { contact } = portfolioData;
+  const scopeRef = useRef<HTMLDivElement>(null);
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8 mb-16">
-          {features.map((feature, index) => (
-            <motion.div
-              key={feature.title}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: index * 0.1 }}
-              viewport={{ once: true }}
-              className="text-center p-6"
+  useEffect(() => {
+    const scope = scopeRef.current;
+    if (!scope) return;
+
+    const mm = gsap.matchMedia();
+
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      // Decorative line expands/contracts strictly with scroll progress
+      const line = scope.querySelector("[data-scrub-line]");
+      if (line) {
+        gsap.fromTo(
+          line,
+          { scaleX: 0 },
+          {
+            scaleX: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: scope,
+              start: "top 88%",
+              end: "top 55%",
+              scrub: 0.6,
+            },
+          }
+        );
+      }
+
+      // Masked heading line reveal
+      const heading = scope.querySelector("[data-about-heading]");
+      if (heading) {
+        gsap.fromTo(
+          heading,
+          { yPercent: 100, opacity: 0 },
+          {
+            yPercent: 0,
+            opacity: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: scope,
+              start: "top 92%",
+              end: "top 72%",
+              scrub: 0.35,
+            },
+          }
+        );
+      }
+
+      // Narrative paragraphs staggered vertical reveal (reversible)
+      const paragraphs = scope.querySelectorAll("[data-about-para]");
+      gsap.fromTo(
+        paragraphs,
+        { y: 34, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          stagger: 0.14,
+          ease: "none",
+          scrollTrigger: {
+            trigger: paragraphs[0],
+            start: "top 88%",
+            end: "bottom 58%",
+            scrub: 0.7,
+          },
+        }
+      );
+
+      // Horizontal slide-in key facts rows (reversible)
+      const factRows = scope.querySelectorAll("[data-about-fact]");
+      gsap.fromTo(
+        factRows,
+        { x: -32, opacity: 0 },
+        {
+          x: 0,
+          opacity: 1,
+          stagger: 0.1,
+          ease: "none",
+          scrollTrigger: {
+            trigger: factRows[0],
+            start: "top 90%",
+            end: "bottom 64%",
+            scrub: 0.7,
+          },
+        }
+      );
+
+      // Core Principles rows: Loopsii-inspired 3D perspective fold + clip-path reveal (reversible!)
+      const pillarRows = scope.querySelectorAll("[data-about-pillar]");
+      pillarRows.forEach((row) => {
+        gsap.fromTo(
+          row,
+          {
+            y: 34,
+            opacity: 0.15,
+            rotateX: -12,
+            scale: 0.95,
+            transformOrigin: "50% 0%",
+            clipPath: "inset(0% 0% 18% 0%)",
+          },
+          {
+            y: 0,
+            opacity: 1,
+            rotateX: 0,
+            scale: 1,
+            clipPath: "inset(0% 0% 0% 0%)",
+            ease: "none",
+            scrollTrigger: {
+              trigger: row,
+              start: "top 94%",
+              end: "top 68%",
+              scrub: 0.35,
+            },
+          }
+        );
+      });
+    });
+
+    return () => mm.revert();
+  }, []);
+
+  const facts = [
+    { label: "Location", value: contact.location || "Salem, Tamil Nadu, India" },
+    { label: "Education", value: "B.Tech Information Technology (Pursuing)" },
+    { label: "Current Role", value: "Video Editor — Trident Creative Lab" },
+    { label: "Focus", value: "Next.js, React, AI & Visual Media" },
+  ];
+
+  return (
+    <SectionWrapper id="about" className="border-y border-line">
+      <div
+        ref={scopeRef}
+        className="grid gap-12 lg:grid-cols-[0.95fr_1.05fr] lg:gap-16"
+      >
+        {/* Left Sticky Narrative Column */}
+        <div className="lg:sticky lg:top-28 lg:self-start">
+          <div className="mb-4 inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.18em] text-accent">
+            <span className="text-fg-muted">01</span>
+            <span
+              data-scrub-line
+              className="h-[2px] w-8 origin-left rounded-full bg-gradient-to-r from-[#984308] to-accent"
+              aria-hidden="true"
+            />
+            <span>About me</span>
+          </div>
+
+          <div className="overflow-hidden">
+            <h2
+              data-about-heading
+              className="font-display text-3xl font-semibold leading-[1.1] tracking-tight text-fg sm:text-4xl lg:text-5xl will-change-transform"
             >
-              <motion.div
-                className="w-16 h-16 mx-auto mb-4 bg-primary/10 rounded-full flex items-center justify-center text-primary"
-                whileHover={{ scale: 1.1, rotate: 5 }}
-                transition={{ type: "spring", stiffness: 300 }}
+              Engineering rigor meets{" "}
+              <span className="text-accent">visual storytelling.</span>
+            </h2>
+          </div>
+
+          <div className="mt-6 space-y-4 text-sm leading-relaxed text-fg-secondary sm:text-[0.98rem]">
+            <p data-about-para className="will-change-transform">
+              My journey began with a strong passion for both technology and storytelling.
+              Working as a Video Editor at Trident Creative Lab has sharpened my eye for
+              pacing, visual clarity, and brand identity.
+            </p>
+            <p data-about-para className="will-change-transform">
+              Alongside creative work, I build full-stack web applications as a freelancer
+              and gained hands-on experience developing hospital application systems at
+              Valli Super Speciality Hospital.
+            </p>
+            <p data-about-para className="will-change-transform">
+              Blending development with video editing allows me to approach products from
+              both angles: dependable engineering paired with engaging, modern visuals.
+            </p>
+          </div>
+
+          {/* Minimal Hairline Key Facts */}
+          <dl className="mt-8 divide-y divide-line border-y border-line">
+            {facts.map((fact) => (
+              <div
+                key={fact.label}
+                data-about-fact
+                className="flex flex-col gap-1 py-3.5 sm:flex-row sm:items-center sm:justify-between will-change-transform"
               >
-                <feature.icon size={32} />
-              </motion.div>
-              <h3 className="text-xl font-semibold mb-3">{feature.title}</h3>
-              <p className="text-foreground leading-relaxed">{feature.description}</p>
-            </motion.div>
-          ))}
+                <dt className="font-mono text-[11px] uppercase tracking-[0.14em] text-fg-muted">
+                  {fact.label}
+                </dt>
+                <dd className="text-sm font-medium text-fg sm:text-right">{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
 
-        {/* Additional About Content */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          viewport={{ once: true }}
-          className="bg-background/90 backdrop-blur-md rounded-2xl p-8 md:p-12 shadow-lg border border-border/50"
-        >
-          <div className="grid md:grid-cols-2 gap-8 items-center">
-            <div>
-              <h3 className="text-2xl font-bold mb-6">My Journey</h3>
-              <div className="space-y-4 text-foreground">
-                <p>
-                  My journey began with a strong passion for both technology and storytelling. I have hands-on experience working as a Video Editor for the past 6 months at Trident Creative Lab, where I&apos;ve developed a keen eye for visual storytelling and creative content
-                </p>
-                <p>
-                  Alongside that, I work as a freelance Full Stack Developer, building and experimenting with web applications. I&apos;ve independently developed several projects using modern technologies like Next.js, focusing on creating responsive and user-friendly experiences.
-                </p>
-                <p>
-                  This combination of development and video editing allows me to approach projects with both technical precision and creative thinking, helping me build digital experiences that are both functional and visually engaging.
-                </p>
+        {/* Right Column: Hairline Numbered Principles */}
+        <div className="lg:pt-12">
+          <p className="mb-4 font-mono text-xs uppercase tracking-[0.18em] text-fg-muted">
+            Core Principles
+          </p>
+          <div className="divide-y divide-line border-y border-line [perspective:900px]">
+            {pillars.map((pillar) => (
+              <div
+                key={pillar.num}
+                data-about-pillar
+                className="group flex items-start gap-5 py-6 transition-colors hover:bg-white/[0.02] sm:gap-7 sm:px-3 will-change-transform"
+              >
+                <span className="font-mono text-sm font-medium text-accent">
+                  {pillar.num}
+                </span>
+                <div className="flex-1">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="font-display text-xl font-semibold text-fg transition-colors group-hover:text-accent sm:text-2xl">
+                      {pillar.title}
+                    </h3>
+                    <ArrowUpRight
+                      className="h-4 w-4 shrink-0 text-fg-muted transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <p className="mt-2 max-w-lg text-sm leading-relaxed text-fg-secondary">
+                    {pillar.description}
+                  </p>
+                </div>
               </div>
-            </div>
-            <div className="space-y-4">
-              <h3 className="text-2xl font-bold mb-6">Quick Facts</h3>
-              <div className="space-y-3">
-                {[
-                  { label: 'Experience', value: '6 months' },
-                  { label: 'Projects Completed', value: '10+' },
-                  { label: 'Happy Clients', value: '10+' }
-                ].map((fact, index) => (
-                  <motion.div
-                    key={fact.label}
-                    initial={{ opacity: 0, x: 20 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.8, delay: index * 0.1 }}
-                    viewport={{ once: true }}
-                    className="flex justify-between items-center p-3 bg-slate-100 rounded-lg border border-slate-200"
-                  >
-                    <span className="font-medium">{fact.label}:</span>
-                    <span className="text-primary font-bold">{fact.value}</span>
-                  </motion.div>
-                ))}
-              </div>
-            </div>
+            ))}
           </div>
-        </motion.div>
+        </div>
       </div>
     </SectionWrapper>
   );
